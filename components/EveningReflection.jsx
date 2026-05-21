@@ -17,7 +17,9 @@ export default function EveningReflection() {
   const [concepts, setConcepts] = useState([])
   const [entries, setEntries] = useState([])       // [{ slug, comment }]
   const [errorMsg, setErrorMsg] = useState('')
-  const [saving, setSaving] = useState(false)
+  // 'idle' = not yet modified | 'dirty' = debounce pending | 'saving' = in flight | 'saved' | 'error'
+  const [saveState, setSaveState] = useState('idle')
+  const [saveError, setSaveError] = useState('')
   const userModified = useRef(false)               // true once user has made a change
 
   useEffect(() => {
@@ -35,17 +37,27 @@ export default function EveningReflection() {
     return () => { cancelled = true }
   }, [])
 
-  // Auto-save with 500 ms debounce. Only fires after the user has made at least one change
-  // to avoid writing back data we just loaded.
+  // Auto-save with 500 ms debounce. Cancels stale in-flight saves.
   useEffect(() => {
     if (status !== 'ready' || !userModified.current) return
+    setSaveState('dirty')
+    let cancelled = false
     const timer = setTimeout(async () => {
-      setSaving(true)
+      setSaveState('saving')
       const result = await saveEveningEntries(entries)
-      setSaving(false)
-      if (!result.ok) { setErrorMsg(result.error); setStatus('error') }
+      if (cancelled) return
+      if (!result.ok) {
+        setSaveError(result.error)
+        setSaveState('error')
+      } else {
+        setSaveError('')
+        setSaveState('saved')
+      }
     }, 500)
-    return () => clearTimeout(timer)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [entries, status])
 
   /** @param {string} slug */
@@ -77,8 +89,9 @@ export default function EveningReflection() {
     <section>
       <div className="flex items-baseline justify-between">
         <h2 className="text-xl font-semibold text-stone-900">Evening</h2>
-        {saving && <span className="text-xs text-stone-400">Saving…</span>}
-        {!saving && hasEntries && (
+        {saveState === 'dirty' && <span className="text-xs text-stone-400">Unsaved…</span>}
+        {saveState === 'saving' && <span className="text-xs text-stone-400">Saving…</span>}
+        {saveState === 'saved' && (
           <span className="text-sm text-green-700 font-medium">Saved ✓</span>
         )}
       </div>
@@ -92,6 +105,8 @@ export default function EveningReflection() {
 
         {status === 'ready' && (
           <div className="space-y-3">
+            {saveState === 'error' && <ErrorState message={saveError} />}
+
             {!hasEntries && (
               <p className="py-2 text-center text-sm text-stone-400">
                 Which concepts came up today?
@@ -112,7 +127,7 @@ export default function EveningReflection() {
               )
             })}
 
-            {availableConcepts.length > 0 && (
+            {availableConcepts.length > 0 ? (
               <div className="pt-1">
                 <select
                   value=""
@@ -125,7 +140,9 @@ export default function EveningReflection() {
                   ))}
                 </select>
               </div>
-            )}
+            ) : hasEntries ? (
+              <p className="pt-1 text-center text-xs text-stone-400">All concepts added</p>
+            ) : null}
           </div>
         )}
       </div>
