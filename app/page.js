@@ -1,19 +1,23 @@
-import Link from 'next/link'
+import MorningRoutine from '@/components/MorningRoutine.jsx'
+
+export const metadata = {
+  title: 'Stoa',
+  description: 'A daily Stoicism practice companion.',
+}
 
 export default function HomePage() {
+  const dateLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6 text-center">
-      <h1 className="text-4xl font-bold text-stone-900">Stoa</h1>
-      <p className="mt-4 text-lg text-stone-500 max-w-md mx-auto leading-relaxed">
-        A daily companion for building a Stoic practice — morning intention, daytime awareness, evening reflection.
-      </p>
+    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <h1 className="text-3xl font-bold text-stone-900">Today</h1>
+      <p className="mt-1 text-sm text-stone-500">{dateLabel}</p>
       <div className="mt-8">
-        <Link
-          href="/concepts"
-          className="inline-block rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-stone-700 transition-colors"
-        >
-          Browse Concepts
-        </Link>
+        <MorningRoutine />
       </div>
     </main>
   )
