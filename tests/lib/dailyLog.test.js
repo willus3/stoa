@@ -10,7 +10,7 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => 'SERVER_TIMESTAMP'),
 }))
 
-import { getTodayLog, initTodayLog, completeMorning } from '@/lib/dailyLog.js'
+import { getTodayLog, initTodayLog, completeMorning, saveEveningEntries } from '@/lib/dailyLog.js'
 import { getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 beforeEach(() => vi.clearAllMocks())
@@ -79,5 +79,37 @@ describe('completeMorning', () => {
     const result = await completeMorning()
     expect(result.ok).toBe(false)
     expect(result.error).toBe('Network error')
+  })
+})
+
+describe('saveEveningEntries', () => {
+  it('returns ok:true and calls setDoc with entries and serverTimestamp', async () => {
+    setDoc.mockResolvedValue(undefined)
+    const entries = [{ slug: 'amor-fati', comment: 'Thought about it.' }]
+    const result = await saveEveningEntries(entries)
+    expect(result.ok).toBe(true)
+    expect(setDoc).toHaveBeenCalledWith(
+      'mock-ref',
+      { eveningEntries: entries, eveningUpdatedAt: 'SERVER_TIMESTAMP' },
+      { merge: true }
+    )
+  })
+
+  it('returns ok:true with an empty entries array', async () => {
+    setDoc.mockResolvedValue(undefined)
+    const result = await saveEveningEntries([])
+    expect(result.ok).toBe(true)
+    expect(setDoc).toHaveBeenCalledWith(
+      'mock-ref',
+      { eveningEntries: [], eveningUpdatedAt: 'SERVER_TIMESTAMP' },
+      { merge: true }
+    )
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    setDoc.mockRejectedValue(new Error('Permission denied'))
+    const result = await saveEveningEntries([{ slug: 'amor-fati', comment: '' }])
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Permission denied')
   })
 })
