@@ -17,8 +17,11 @@ export default function MorningRoutine() {
   const [completing, setCompleting] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
+
     async function load() {
       const logResult = await getTodayLog()
+      if (cancelled) return
       if (!logResult.ok) {
         setErrorMsg(logResult.error)
         setStatus('error')
@@ -29,6 +32,7 @@ export default function MorningRoutine() {
         // Return visit — fetch the stored pair by slug, preserve stored order
         const slugs = logResult.data.morningConcepts
         const conceptsResult = await getConceptsBySlugs(slugs)
+        if (cancelled) return
         if (!conceptsResult.ok) {
           setErrorMsg(conceptsResult.error)
           setStatus('error')
@@ -37,42 +41,53 @@ export default function MorningRoutine() {
         const ordered = slugs
           .map(slug => conceptsResult.data.find(c => c.slug === slug))
           .filter(Boolean)
-        setConcepts(ordered)
-        setStatus(logResult.data.morningCompletedAt ? 'completed' : 'ready')
-      } else {
-        // First visit today — pick 2 random concepts and persist them
-        const allResult = await getConcepts()
-        if (!allResult.ok) {
-          setErrorMsg(allResult.error)
-          setStatus('error')
+        // If stored slugs no longer resolve (concept removed), fall through to fresh pick
+        if (ordered.length >= 2) {
+          setConcepts(ordered)
+          setStatus(logResult.data.morningCompletedAt ? 'completed' : 'ready')
           return
         }
-        const shuffled = [...allResult.data].sort(() => Math.random() - 0.5)
-        const selected = shuffled.slice(0, 2)
-        const slugs = selected.map(c => c.slug)
-        const initResult = await initTodayLog(slugs)
-        if (!initResult.ok) {
-          setErrorMsg(initResult.error)
-          setStatus('error')
-          return
-        }
-        setConcepts(selected)
-        setStatus('ready')
       }
+
+      // First visit today (or stored slugs missing) — pick 2 random concepts and persist them
+      const allResult = await getConcepts()
+      if (cancelled) return
+      if (!allResult.ok) {
+        setErrorMsg(allResult.error)
+        setStatus('error')
+        return
+      }
+      const data = allResult.data
+      const a = Math.floor(Math.random() * data.length)
+      let b = Math.floor(Math.random() * (data.length - 1))
+      if (b >= a) b += 1
+      const selected = data.length >= 2 ? [data[a], data[b]] : data
+      const slugs = selected.map(c => c.slug)
+      const initResult = await initTodayLog(slugs)
+      if (cancelled) return
+      if (!initResult.ok) {
+        setErrorMsg(initResult.error)
+        setStatus('error')
+        return
+      }
+      setConcepts(selected)
+      setStatus('ready')
     }
+
     load()
+    return () => { cancelled = true }
   }, [])
 
   async function handleComplete() {
     setCompleting(true)
     const result = await completeMorning()
+    setCompleting(false)
     if (!result.ok) {
       setErrorMsg(result.error)
       setStatus('error')
       return
     }
     setStatus('completed')
-    setCompleting(false)
   }
 
   return (

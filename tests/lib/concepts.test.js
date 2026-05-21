@@ -78,6 +78,13 @@ describe('getConceptsBySlugs', () => {
     expect(result.data[0].slug).toBe('amor-fati')
   })
 
+  it('returns ok:true with empty array when called with empty slugs', async () => {
+    const result = await getConceptsBySlugs([])
+    expect(result.ok).toBe(true)
+    expect(result.data).toHaveLength(0)
+    expect(getDocs).not.toHaveBeenCalled()
+  })
+
   it('returns ok:false when Firestore throws', async () => {
     getDocs.mockRejectedValue(new Error('Network error'))
     const result = await getConceptsBySlugs(['amor-fati'])
