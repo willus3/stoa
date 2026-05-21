@@ -1,0 +1,83 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('@/lib/firebase.js', () => ({ db: {} }))
+
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(() => 'mock-ref'),
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  serverTimestamp: vi.fn(() => 'SERVER_TIMESTAMP'),
+}))
+
+import { getTodayLog, initTodayLog, completeMorning } from '@/lib/dailyLog.js'
+import { getDoc, setDoc, updateDoc } from 'firebase/firestore'
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('getTodayLog', () => {
+  it('returns ok:true with data when the doc exists', async () => {
+    getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({
+        morningConcepts: ['amor-fati', 'memento-mori'],
+        morningCompletedAt: null,
+      }),
+    })
+    const result = await getTodayLog()
+    expect(result.ok).toBe(true)
+    expect(result.data.morningConcepts).toEqual(['amor-fati', 'memento-mori'])
+  })
+
+  it('returns ok:true with null when no doc exists for today', async () => {
+    getDoc.mockResolvedValue({ exists: () => false })
+    const result = await getTodayLog()
+    expect(result.ok).toBe(true)
+    expect(result.data).toBeNull()
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    getDoc.mockRejectedValue(new Error('Offline'))
+    const result = await getTodayLog()
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Offline')
+  })
+})
+
+describe('initTodayLog', () => {
+  it('returns ok:true and calls setDoc with the two slugs', async () => {
+    setDoc.mockResolvedValue(undefined)
+    const result = await initTodayLog(['amor-fati', 'memento-mori'])
+    expect(result.ok).toBe(true)
+    expect(setDoc).toHaveBeenCalledWith(
+      'mock-ref',
+      { morningConcepts: ['amor-fati', 'memento-mori'], morningCompletedAt: null },
+      { merge: true }
+    )
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    setDoc.mockRejectedValue(new Error('Permission denied'))
+    const result = await initTodayLog(['amor-fati', 'memento-mori'])
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Permission denied')
+  })
+})
+
+describe('completeMorning', () => {
+  it('returns ok:true and calls updateDoc with serverTimestamp', async () => {
+    updateDoc.mockResolvedValue(undefined)
+    const result = await completeMorning()
+    expect(result.ok).toBe(true)
+    expect(updateDoc).toHaveBeenCalledWith('mock-ref', {
+      morningCompletedAt: 'SERVER_TIMESTAMP',
+    })
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    updateDoc.mockRejectedValue(new Error('Network error'))
+    const result = await completeMorning()
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Network error')
+  })
+})
