@@ -9,7 +9,7 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
 }))
 
-import { getConcepts, getConceptBySlug } from '@/lib/concepts.js'
+import { getConcepts, getConceptBySlug, getConceptsBySlugs } from '@/lib/concepts.js'
 import { getDocs } from 'firebase/firestore'
 
 const mockDoc = (id, data) => ({ id, data: () => data })
@@ -61,5 +61,27 @@ describe('getConceptBySlug', () => {
     const result = await getConceptBySlug('memento-mori')
     expect(result.ok).toBe(false)
     expect(result.error).toBe('Timeout')
+  })
+})
+
+describe('getConceptsBySlugs', () => {
+  it('returns ok:true with concepts matching the given slugs', async () => {
+    getDocs.mockResolvedValue({
+      docs: [
+        mockDoc('abc', { name: 'Amor Fati', slug: 'amor-fati' }),
+        mockDoc('def', { name: 'Memento Mori', slug: 'memento-mori' }),
+      ],
+    })
+    const result = await getConceptsBySlugs(['amor-fati', 'memento-mori'])
+    expect(result.ok).toBe(true)
+    expect(result.data).toHaveLength(2)
+    expect(result.data[0].slug).toBe('amor-fati')
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    getDocs.mockRejectedValue(new Error('Network error'))
+    const result = await getConceptsBySlugs(['amor-fati'])
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Network error')
   })
 })
