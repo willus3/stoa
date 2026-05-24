@@ -1,13 +1,13 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
-import EveningConceptEntry from '@/components/EveningConceptEntry.jsx'
+import DaytimeEntry from '@/components/DaytimeEntry.jsx'
 
 const concept = { slug: 'amor-fati', name: 'Amor Fati' }
 
-describe('EveningConceptEntry', () => {
+describe('DaytimeEntry', () => {
   it('renders the concept name', () => {
     render(
-      <EveningConceptEntry
+      <DaytimeEntry
         concept={concept}
         comment=""
         onCommentChange={vi.fn()}
@@ -19,7 +19,7 @@ describe('EveningConceptEntry', () => {
 
   it('renders the current comment value in the textarea', () => {
     render(
-      <EveningConceptEntry
+      <DaytimeEntry
         concept={concept}
         comment="A great lesson."
         onCommentChange={vi.fn()}
@@ -32,7 +32,7 @@ describe('EveningConceptEntry', () => {
   it('calls onCommentChange with new value when textarea changes', () => {
     const onCommentChange = vi.fn()
     render(
-      <EveningConceptEntry
+      <DaytimeEntry
         concept={concept}
         comment=""
         onCommentChange={onCommentChange}
@@ -46,7 +46,7 @@ describe('EveningConceptEntry', () => {
   it('calls onRemove when the remove button is clicked', () => {
     const onRemove = vi.fn()
     render(
-      <EveningConceptEntry
+      <DaytimeEntry
         concept={concept}
         comment=""
         onCommentChange={vi.fn()}
