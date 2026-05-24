@@ -34,7 +34,11 @@ export default function EveningReflection() {
       if (!logResult.ok) { setErrorMsg(logResult.error); setStatus('error'); return }
       if (!conceptsResult.ok) { setErrorMsg(conceptsResult.error); setStatus('error'); return }
       setConcepts(conceptsResult.data)
-      setReflection(logResult.data?.eveningReflection ?? EMPTY_REFLECTION)
+      const loaded = logResult.data?.eveningReflection
+      setReflection({
+        wentWell: { text: '', concepts: [], ...loaded?.wentWell },
+        couldImprove: { text: '', concepts: [], ...loaded?.couldImprove },
+      })
       setStatus('ready')
     }
     load()
