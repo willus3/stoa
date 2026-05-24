@@ -10,7 +10,7 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => 'SERVER_TIMESTAMP'),
 }))
 
-import { getTodayLog, initTodayLog, completeMorning, saveDaytimeEntries } from '@/lib/dailyLog.js'
+import { getTodayLog, initTodayLog, completeMorning, saveDaytimeEntries, saveEveningReflection } from '@/lib/dailyLog.js'
 import { getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 beforeEach(() => vi.clearAllMocks())
@@ -109,6 +109,41 @@ describe('saveDaytimeEntries', () => {
   it('returns ok:false when Firestore throws', async () => {
     setDoc.mockRejectedValue(new Error('Permission denied'))
     const result = await saveDaytimeEntries([{ slug: 'amor-fati', comment: '' }])
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Permission denied')
+  })
+})
+
+describe('saveEveningReflection', () => {
+  it('returns ok:true and calls setDoc with reflection and serverTimestamp', async () => {
+    setDoc.mockResolvedValue(undefined)
+    const reflection = {
+      wentWell: { text: 'Stayed calm.', concepts: ['equanimity'] },
+      couldImprove: { text: 'Reacted too fast.', concepts: ['dichotomy-of-control'] },
+    }
+    const result = await saveEveningReflection(reflection)
+    expect(result.ok).toBe(true)
+    expect(setDoc).toHaveBeenCalledWith(
+      'mock-ref',
+      { eveningReflection: reflection, eveningUpdatedAt: 'SERVER_TIMESTAMP' },
+      { merge: true }
+    )
+  })
+
+  it('returns ok:true with empty reflection', async () => {
+    setDoc.mockResolvedValue(undefined)
+    const reflection = {
+      wentWell: { text: '', concepts: [] },
+      couldImprove: { text: '', concepts: [] },
+    }
+    const result = await saveEveningReflection(reflection)
+    expect(result.ok).toBe(true)
+  })
+
+  it('returns ok:false when Firestore throws', async () => {
+    setDoc.mockRejectedValue(new Error('Permission denied'))
+    const reflection = { wentWell: { text: '', concepts: [] }, couldImprove: { text: '', concepts: [] } }
+    const result = await saveEveningReflection(reflection)
     expect(result.ok).toBe(false)
     expect(result.error).toBe('Permission denied')
   })
