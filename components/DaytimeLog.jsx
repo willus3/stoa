@@ -2,17 +2,17 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { getConcepts } from '@/lib/concepts.js'
-import { getTodayLog, saveEveningEntries } from '@/lib/dailyLog.js'
-import EveningConceptEntry from '@/components/EveningConceptEntry.jsx'
+import { getTodayLog, saveDaytimeEntries } from '@/lib/dailyLog.js'
+import DaytimeEntry from '@/components/DaytimeEntry.jsx'
 import ErrorState from '@/components/ErrorState.jsx'
 
 /**
- * Evening reflection section for the home page.
+ * Daytime logging section for the home page.
  * Loads existing entries on mount, lets the user add/edit/remove concept entries,
  * and auto-saves to Firestore with a 500 ms debounce.
  * @returns {JSX.Element}
  */
-export default function EveningReflection() {
+export default function DaytimeLog() {
   const [status, setStatus] = useState('loading') // 'loading' | 'error' | 'ready'
   const [concepts, setConcepts] = useState([])
   const [entries, setEntries] = useState([])       // [{ slug, comment }]
@@ -30,7 +30,7 @@ export default function EveningReflection() {
       if (!logResult.ok) { setErrorMsg(logResult.error); setStatus('error'); return }
       if (!conceptsResult.ok) { setErrorMsg(conceptsResult.error); setStatus('error'); return }
       setConcepts(conceptsResult.data)
-      setEntries(logResult.data?.eveningEntries ?? [])
+      setEntries(logResult.data?.daytimeEntries ?? [])
       setStatus('ready')
     }
     load()
@@ -44,7 +44,7 @@ export default function EveningReflection() {
     let cancelled = false
     const timer = setTimeout(async () => {
       setSaveState('saving')
-      const result = await saveEveningEntries(entries)
+      const result = await saveDaytimeEntries(entries)
       if (cancelled) return
       if (!result.ok) {
         setSaveError(result.error)
@@ -88,7 +88,7 @@ export default function EveningReflection() {
   return (
     <section>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold text-stone-900">Evening</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Daytime</h2>
         {saveState === 'dirty' && <span className="text-xs text-stone-400">Unsaved…</span>}
         {saveState === 'saving' && <span className="text-xs text-stone-400">Saving…</span>}
         {saveState === 'saved' && (
@@ -117,7 +117,7 @@ export default function EveningReflection() {
               const concept = concepts.find(c => c.slug === entry.slug)
               if (!concept) return null
               return (
-                <EveningConceptEntry
+                <DaytimeEntry
                   key={entry.slug}
                   concept={concept}
                   comment={entry.comment}

@@ -1,5 +1,5 @@
 import MorningRoutine from '@/components/MorningRoutine.jsx'
-import EveningReflection from '@/components/EveningReflection.jsx'
+import DaytimeLog from '@/components/DaytimeLog.jsx'
 
 export const metadata = {
   title: 'Stoa',
@@ -19,7 +19,7 @@ export default function HomePage() {
       <p className="mt-1 text-sm text-stone-500">{dateLabel}</p>
       <div className="mt-8 space-y-10">
         <MorningRoutine />
-        <EveningReflection />
+        <DaytimeLog />
       </div>
     </main>
   )

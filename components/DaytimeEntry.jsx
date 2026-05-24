@@ -1,9 +1,9 @@
 /**
- * Single evening reflection entry — concept name, comment textarea, and remove button.
+ * Single daytime log entry — concept name, comment textarea, and remove button.
  * @param {{ concept: {slug: string, name: string}, comment: string, onCommentChange: (comment: string) => void, onRemove: () => void }} props
  * @returns {JSX.Element}
  */
-export default function EveningConceptEntry({ concept, comment, onCommentChange, onRemove }) {
+export default function DaytimeEntry({ concept, comment, onCommentChange, onRemove }) {
   return (
     <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
